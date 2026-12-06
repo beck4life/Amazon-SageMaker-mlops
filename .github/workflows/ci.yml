@@ -1,0 +1,44 @@
+name: CI — Amazon SageMaker Fraud Detection MLOps
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  ml-and-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - name: Install Python dependencies
+        run: uv sync --extra dev
+      - name: Lint (ruff)
+        run: uv run ruff check ml backend
+      - name: Typecheck (mypy)
+        run: uv run mypy ml/src backend/src
+      - name: Run ML & Backend seam tests
+        run: uv run pytest -v
+      - name: Export and verify Amazon SageMaker specs
+        run: PYTHONPATH=ml/src uv run python -m fraud_ml.sagemaker_pipeline --output-dir sagemaker
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Run UI seam tests
+        run: npm test -- --run
+      - name: Production build
+        run: npm run build

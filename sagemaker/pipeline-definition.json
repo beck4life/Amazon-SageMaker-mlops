@@ -1,0 +1,168 @@
+{
+  "Version": "2020-12-01",
+  "Metadata": {
+    "Description": "End-to-end Amazon SageMaker Fraud Detection MLOps pipeline: Training -> PR-AUC Quality Gate -> SageMaker Model Registry."
+  },
+  "Parameters": [
+    {
+      "Name": "DatasetVersion",
+      "Type": "String",
+      "DefaultValue": "v1"
+    },
+    {
+      "Name": "NSamples",
+      "Type": "Integer",
+      "DefaultValue": 3000
+    },
+    {
+      "Name": "MinPrAuc",
+      "Type": "Float",
+      "DefaultValue": 0.65
+    },
+    {
+      "Name": "ModelPackageGroupName",
+      "Type": "String",
+      "DefaultValue": "fraud-detection-models"
+    },
+    {
+      "Name": "ModelApprovalStatus",
+      "Type": "String",
+      "DefaultValue": "PendingManualApproval"
+    },
+    {
+      "Name": "TrainingInstanceType",
+      "Type": "String",
+      "DefaultValue": "ml.m5.large"
+    },
+    {
+      "Name": "TrainingImageUri",
+      "Type": "String",
+      "DefaultValue": "683313688378.dkr.ecr.us-east-1.amazonaws.com/sagemaker-scikit-learn:1.2-1-cpu-py3"
+    },
+    {
+      "Name": "RoleArn",
+      "Type": "String",
+      "DefaultValue": "arn:aws:iam::123456789012:role/SageMakerExecutionRole"
+    },
+    {
+      "Name": "ArtifactBucket",
+      "Type": "String",
+      "DefaultValue": "s3://your-sagemaker-mlops-bucket/fraud-detection"
+    }
+  ],
+  "PipelineExperimentConfig": {
+    "ExperimentName": "fraud-detection-mlops",
+    "TrialName": {
+      "Get": "Execution.PipelineExecutionId"
+    }
+  },
+  "Steps": [
+    {
+      "Name": "TrainFraudModel",
+      "Type": "Training",
+      "Arguments": {
+        "AlgorithmSpecification": {
+          "TrainingImage": {
+            "Get": "Parameters.TrainingImageUri"
+          },
+          "TrainingInputMode": "File"
+        },
+        "HyperParameters": {
+          "sagemaker_program": "train.py",
+          "dataset-version": {
+            "Get": "Parameters.DatasetVersion"
+          },
+          "n-samples": {
+            "Std:Join": {
+              "On": "",
+              "Values": [
+                {
+                  "Get": "Parameters.NSamples"
+                }
+              ]
+            }
+          },
+          "min-pr-auc": {
+            "Std:Join": {
+              "On": "",
+              "Values": [
+                {
+                  "Get": "Parameters.MinPrAuc"
+                }
+              ]
+            }
+          }
+        },
+        "OutputDataConfig": {
+          "S3OutputPath": {
+            "Std:Join": {
+              "On": "/",
+              "Values": [
+                {
+                  "Get": "Parameters.ArtifactBucket"
+                },
+                "models"
+              ]
+            }
+          }
+        },
+        "ResourceConfig": {
+          "InstanceCount": 1,
+          "InstanceType": {
+            "Get": "Parameters.TrainingInstanceType"
+          },
+          "VolumeSizeInGB": 20
+        },
+        "RoleArn": {
+          "Get": "Parameters.RoleArn"
+        },
+        "StoppingCondition": {
+          "MaxRuntimeInSeconds": 3600
+        }
+      }
+    },
+    {
+      "Name": "RegisterFraudModel",
+      "Type": "RegisterModel",
+      "DependsOn": [
+        "TrainFraudModel"
+      ],
+      "Arguments": {
+        "ModelPackageGroupName": {
+          "Get": "Parameters.ModelPackageGroupName"
+        },
+        "ModelApprovalStatus": {
+          "Get": "Parameters.ModelApprovalStatus"
+        },
+        "InferenceSpecification": {
+          "Containers": [
+            {
+              "Image": {
+                "Get": "Parameters.TrainingImageUri"
+              },
+              "ModelDataUrl": {
+                "Get": "Steps.TrainFraudModel.ModelArtifacts.S3ModelArtifacts"
+              },
+              "Environment": {
+                "SAGEMAKER_PROGRAM": "inference.py",
+                "SAGEMAKER_MODEL_VERSION": {
+                  "Get": "Parameters.DatasetVersion"
+                }
+              }
+            }
+          ],
+          "SupportedContentTypes": [
+            "application/json"
+          ],
+          "SupportedResponseMIMETypes": [
+            "application/json"
+          ],
+          "SupportedRealtimeInferenceInstanceTypes": [
+            "ml.t2.medium",
+            "ml.m5.large"
+          ]
+        }
+      }
+    }
+  ]
+}

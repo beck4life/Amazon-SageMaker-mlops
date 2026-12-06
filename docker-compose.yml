@@ -1,0 +1,40 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PREDICTOR_BACKEND: ${PREDICTOR_BACKEND:-local}
+      REGISTRY_DIR: /app/artifacts/registry
+      DB_PATH: /app/artifacts/predictions.db
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      SAGEMAKER_ENDPOINT_NAME: ${SAGEMAKER_ENDPOINT_NAME:-}
+      SAGEMAKER_TARGET_VARIANT: ${SAGEMAKER_TARGET_VARIANT:-}
+      SAGEMAKER_MODEL_VERSION_LABEL: ${SAGEMAKER_MODEL_VERSION_LABEL:-sagemaker-endpoint}
+    volumes:
+      - ./artifacts:/app/artifacts
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+    ports:
+      - "5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped

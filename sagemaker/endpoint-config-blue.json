@@ -1,0 +1,30 @@
+{
+  "EndpointConfigName": "fraud-detection-config-v1",
+  "ProductionVariants": [
+    {
+      "VariantName": "variant-v1",
+      "ModelName": "fraud-detector-v1",
+      "InitialInstanceCount": 1,
+      "InstanceType": "ml.m5.large",
+      "InitialVariantWeight": 1.0
+    }
+  ],
+  "DataCaptureConfig": {
+    "EnableCapture": true,
+    "InitialSamplingPercentage": 100,
+    "DestinationS3Uri": "s3://your-sagemaker-mlops-bucket/fraud-detection/data-capture",
+    "CaptureOptions": [
+      {
+        "CaptureMode": "Input"
+      },
+      {
+        "CaptureMode": "Output"
+      }
+    ],
+    "CaptureContentTypeHeader": {
+      "JsonContentTypes": [
+        "application/json"
+      ]
+    }
+  }
+}
