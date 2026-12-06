@@ -22,6 +22,7 @@ PoC end-to-end de **MLOps desacoplado** para **detección de fraude en transacci
 
 ## Guías de Prueba Paso a Paso
 
+- **Runbook ejecutable hoy mismo (2 ciclos completos `v1 → v2` en local/servidor y en AWS SageMaker real):** ver [docs/RUNBOOK_CICLOS_MLOPS.md](docs/RUNBOOK_CICLOS_MLOPS.md)
 - **Consola, despliegue en servidor (Docker Compose) y AWS CLI (`aws sagemaker`):** ver [docs/GUIA_CONSOLA_Y_SERVIDOR.md](docs/GUIA_CONSOLA_Y_SERVIDOR.md)
 - **Plataforma web AWS Console y Amazon SageMaker Studio:** ver [docs/GUIA_SAGEMAKER_STUDIO_WEB.md](docs/GUIA_SAGEMAKER_STUDIO_WEB.md)
 
